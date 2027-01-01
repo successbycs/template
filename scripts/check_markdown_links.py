@@ -28,7 +28,7 @@ def check_markdown_links(root: Path) -> list[str]:
                 continue
             file_target = target.split("#", 1)[0]
             if file_target and not (markdown.parent / file_target).resolve().is_file():
-                failures.append(f"{markdown.relative_to(root)} -> {target}")
+                failures.append(f"{markdown.relative_to(root).as_posix()} -> {target}")
     return failures
 
 

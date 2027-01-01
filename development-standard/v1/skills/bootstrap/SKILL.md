@@ -1,0 +1,3 @@
+# Bootstrap an existing repository
+
+Read the authorised issue and local instructions. Identify the exact repository and preserve its existing commands, customisations and safety rules. Obtain the approved full Template commit ID in a local source checkout. Run the installer in preview mode, inspect each proposed change and resolve conflicts. Apply intentionally only after review, inspect the resulting diff and repeat the preview to verify idempotence. Run the target's applicable checks. Record the revision, commands, results and rollback in the issue or PR. Do not fetch secrets, change hosting or publish as part of bootstrap.

@@ -28,6 +28,8 @@ Provide a small, versioned development standard that can be previewed and instal
   Evidence: Template CI run 53113880411 and local installer output; Delano base `56198aea417bb2c11c52e106de24daad432cdc3c`.
 - Observation: Preliminary review requested GitHub template examples and visibility of mandatory local-rule conflicts. Windows checkout line-ending conversion also needed handling. Added portable templates, an explicit local-rule reconciliation acknowledgement, grouped managed-file conflicts, and line-ending-insensitive comparisons.
   Evidence: `.venv/Scripts/python.exe scripts/verify.py` after fixes: 50 tests passed, 1 Windows symlink test skipped, lint/format and Markdown links passed. A final different-model review and refreshed pilot preview remain pending; the preliminary reviewer could not attest model independence.
+- Observation: Actual Delano adoption exposed a formatting interaction not caught by the installer fixtures: Prettier requires a blank line following the managed HTML comment. The initial adopted candidate failed Delano's format check.
+  Evidence: On Delano bootstrap worktree, `npm ci --offline` using the normal cache completed in 16.50 seconds with zero reported vulnerabilities and `npm test` passed 8/8; `npm run verify` stopped at `AGENTS.md` formatting. Updated the managed section to match Prettier; the candidate and Delano application must be refreshed and verified again.
 
 ## Decision Log
 

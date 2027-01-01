@@ -29,7 +29,7 @@ STATE = ".development-standard-state.json"
 START = "<!-- BEGIN managed development standard -->"
 END = "<!-- END managed development standard -->"
 SECTION = (
-    f"{START}\n"
+    f"{START}\n\n"
     "## Shared development standard\n\n"
     "Follow the local portable guidance in `.development-standard/`. "
     "Repository-specific instructions, commands, safety rules "

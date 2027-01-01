@@ -10,9 +10,10 @@ Provide a small, versioned development standard that can be previewed and instal
 
 - [x] (2026-12-31) Confirmed Template target and clean checkout, inspected issue #49 and existing bootstrap; no open Template PR or issue handoff was found.
 - [x] (2026-12-31) Built the portable standard, pinned-source installer and isolated CLI fixture tests; further review may identify needed changes.
-- [ ] Verify the existing Python template and installer, and review the final Template revision independently.
-- [ ] Preview against Delano PR #7 in a disposable checkout and prepare a pinned handoff with conflicts and exact apply/rollback commands.
-- [ ] Integrate in Delano only after the handoff is verified and permitted; prove a second application has no diff.
+- [x] (2027-01-01) Verified the Python template and installer locally and in Linux CI; configured different-model reviewer approved candidate `4fba8d6ffdf4381882bb178659ef2f11a4676f41` including the prior reviewed delta.
+- [x] (2027-01-01) Previewed in a disposable Delano checkout and posted the pinned handoff with commands, conflict results and rollback to Template issue #49.
+- [x] (2027-01-01) Integrated the corrected candidate in Delano PR #7; the repeat preview showed no changes, and local and CI checks passed.
+- [ ] Complete remaining issue #49 proof examples and human review. Delano PR #7 is awaiting GitHub approval; no merge has occurred.
 
 ## Surprises & Discoveries
 
@@ -30,6 +31,8 @@ Provide a small, versioned development standard that can be previewed and instal
   Evidence: `.venv/Scripts/python.exe scripts/verify.py` after fixes: 50 tests passed, 1 Windows symlink test skipped, lint/format and Markdown links passed. A final different-model review and refreshed pilot preview remain pending; the preliminary reviewer could not attest model independence.
 - Observation: Actual Delano adoption exposed a formatting interaction not caught by the installer fixtures: Prettier requires a blank line following the managed HTML comment. The initial adopted candidate failed Delano's format check.
   Evidence: On Delano bootstrap worktree, `npm ci --offline` using the normal cache completed in 16.50 seconds with zero reported vulnerabilities and `npm test` passed 8/8; `npm run verify` stopped at `AGENTS.md` formatting. Updated the managed section to match Prettier; the candidate and Delano application must be refreshed and verified again.
+- Observation: Corrected candidate `4fba8d6ffdf4381882bb178659ef2f11a4676f41` passed Template Linux CI run 53114724593. Delano adopted it and the repeat preview had no changes. Its final reviewed head `f1f4f3b6829ee44e99f5216444e2c363f0b79ec2` passed local full verification and CI run 53115235588. Independent review initially requested exact Node and npm pins; the fix was reviewed and approved.
+  Evidence: Template PR #50 and Delano PR #7. Configured reviewer models were `gpt-5.6-luna` for Template and `gpt-6.1-terra` for Delano; serving identities were not independently verified. Neither agent report is a submitted GitHub approval. Automatic review rejected the Delano merge because the required GitHub approval was absent.
 
 ## Decision Log
 
@@ -48,7 +51,7 @@ Provide a small, versioned development standard that can be previewed and instal
 
 ## Outcomes & Retrospective
 
-The standard and installer are implemented and passed local checks; the initial candidate also passed Linux CI and a disposable Delano preview. The latest changes still require CI, a refreshed preview and independent review. Template pilot adoption and customer product outcomes are not yet proven.
+The standard is implemented and pinned in the reviewed Delano bootstrap branch. Local and CI checks passed, and adoption was demonstrated with an idempotent repeat preview. Delano is not merged because its required GitHub approval is absent. Template #49 retains proof-example and human-review work; customer product outcomes are not yet proven.
 
 ## Context and Orientation
 

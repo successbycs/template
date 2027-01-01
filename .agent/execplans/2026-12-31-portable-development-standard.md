@@ -24,6 +24,10 @@ Provide a small, versioned development standard that can be previewed and instal
   Evidence: `python scripts/verify.py`: Ruff passed; pytest reported 3 failed, 43 passed, 1 skipped. Normalizing the diagnostic path with `Path.as_posix()` addressed the cross-platform mismatch; the later rerun passed as recorded below.
 - Observation: `python -m venv .venv`, installing `uv` into that isolated environment, and `uv sync --locked` succeeded. Full verification then passed on Windows after normalizing diagnostics.
   Evidence: `.venv/Scripts/python.exe scripts/verify.py`: Ruff lint and format passed; pytest 48 passed and 1 skipped; Markdown links passed. The symlink test skipped because Windows denied symlink creation; Linux/CI proof remains pending.
+- Observation: The initial candidate `34bbde1ac186f3acecf32db75e3e58d7fc31e55f` passed GitHub Linux CI with 49 tests, including the symlink test. Its disposable Delano preview made eight additions and one marked `AGENTS.md` change; apply and a repeat preview reported no subsequent changes. That preview does not cover later changes.
+  Evidence: Template CI run 53113880411 and local installer output; Delano base `56198aea417bb2c11c52e106de24daad432cdc3c`.
+- Observation: Preliminary review requested GitHub template examples and visibility of mandatory local-rule conflicts. Windows checkout line-ending conversion also needed handling. Added portable templates, an explicit local-rule reconciliation acknowledgement, grouped managed-file conflicts, and line-ending-insensitive comparisons.
+  Evidence: `.venv/Scripts/python.exe scripts/verify.py` after fixes: 50 tests passed, 1 Windows symlink test skipped, lint/format and Markdown links passed. A final different-model review and refreshed pilot preview remain pending; the preliminary reviewer could not attest model independence.
 
 ## Decision Log
 
@@ -36,10 +40,13 @@ Provide a small, versioned development standard that can be previewed and instal
 - Decision: Read the approved standard files from the specified full Git commit, not from the source working tree.
   Rationale: The pilot must be reproducible from a pinned revision even if that checkout later contains edits. Require a locally available commit and Git; never fetch implicitly.
   Date/Author: 2026-12-31 / Codex.
+- Decision: On first adoption into a repository with existing instructions, report that mandatory rules require human or builder reconciliation and require `--confirm-local-rules` on apply after that review. Supply GitHub template examples for manual adaptation rather than overwriting local templates.
+  Rationale: A text parser cannot reliably decide whether natural-language rules conflict; local ownership must remain intact.
+  Date/Author: 2027-01-01 / Codex.
 
 ## Outcomes & Retrospective
 
-The standard and initial installer are implemented and passed local checks. Independent review, GitHub CI, the Delano preview and adoption remain pending. Template pilot adoption and customer product outcomes are not yet proven.
+The standard and installer are implemented and passed local checks; the initial candidate also passed Linux CI and a disposable Delano preview. The latest changes still require CI, a refreshed preview and independent review. Template pilot adoption and customer product outcomes are not yet proven.
 
 ## Context and Orientation
 

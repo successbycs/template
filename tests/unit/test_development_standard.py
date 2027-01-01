@@ -38,7 +38,9 @@ class StandardInstallerTests(unittest.TestCase):
         self.git("commit", "-qm", message)
         return self.git("rev-parse", "HEAD")
 
-    def run_installer(self, revision: str | None = None, *, apply: bool = False):
+    def run_installer(
+        self, revision: str | None = None, *, apply: bool = False, confirm: bool = False
+    ):
         command = [
             sys.executable,
             str(INSTALLER),
@@ -51,6 +53,8 @@ class StandardInstallerTests(unittest.TestCase):
         ]
         if apply:
             command.append("--apply")
+        if confirm:
+            command.append("--confirm-local-rules")
         return subprocess.run(command, capture_output=True, text=True, check=False)
 
     def test_preview_apply_repeat_and_preserve_existing_instructions(self) -> None:
@@ -59,9 +63,11 @@ class StandardInstallerTests(unittest.TestCase):
         preview = self.run_installer()
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertTrue(json.loads(preview.stdout)["changes"])
+        self.assertTrue(json.loads(preview.stdout)["warnings"])
         self.assertEqual(list(self.target.iterdir()), [self.target / "AGENTS.md"])
         self.assertEqual((self.target / "AGENTS.md").read_bytes(), original)
-        applied = self.run_installer(apply=True)
+        self.assertNotEqual(self.run_installer(apply=True).returncode, 0)
+        applied = self.run_installer(apply=True, confirm=True)
         self.assertEqual(applied.returncode, 0, applied.stderr)
         self.assertTrue((self.target / "AGENTS.md").read_bytes().startswith(original))
         repeat = self.run_installer(apply=True)
@@ -98,6 +104,15 @@ class StandardInstallerTests(unittest.TestCase):
         self.assertIn("unmanaged destination", result.stderr)
         self.assertFalse((self.target / "AGENTS.md").exists())
 
+    def test_preview_lists_all_managed_file_conflicts(self) -> None:
+        self.assertEqual(self.run_installer(apply=True).returncode, 0)
+        for name in ("PLANNING.md", "REVIEW.md"):
+            (self.target / ".development-standard" / name).write_text("edited", encoding="utf-8")
+        result = self.run_installer()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("PLANNING.md", result.stderr)
+        self.assertIn("REVIEW.md", result.stderr)
+
     def test_edited_marked_section_is_not_overwritten(self) -> None:
         self.assertEqual(self.run_installer(apply=True).returncode, 0)
         agents = self.target / "AGENTS.md"
@@ -114,6 +129,16 @@ class StandardInstallerTests(unittest.TestCase):
         result = self.run_installer("a" * 40, apply=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_windows_checkout_line_endings_do_not_look_like_edits(self) -> None:
+        self.assertEqual(self.run_installer(apply=True).returncode, 0)
+        paths = list((self.target / ".development-standard").rglob("*.md"))
+        paths.extend([self.target / "AGENTS.md", self.target / ".development-standard-state.json"])
+        for path in paths:
+            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        result = self.run_installer(apply=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["changes"], [])
 
     def test_upgrade_and_rollback_to_pinned_revision(self) -> None:
         self.assertEqual(self.run_installer(apply=True).returncode, 0)

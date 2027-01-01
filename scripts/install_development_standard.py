@@ -21,6 +21,9 @@ FILES = (
     "profiles/astro-cloudflare.md",
     "skills/bootstrap/SKILL.md",
     "skills/review-pr/SKILL.md",
+    "github/README.md",
+    "github/issue.md",
+    "github/pull-request.md",
 )
 STATE = ".development-standard-state.json"
 START = "<!-- BEGIN managed development standard -->"
@@ -36,7 +39,9 @@ SECTION = (
 
 
 def digest(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
+    # Git may check text files out with CRLF on Windows. Treat line endings as
+    # equivalent so an unchanged checkout is not mistaken for a local edit.
+    return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def managed_path(root: Path, relative: str) -> Path:
@@ -103,13 +108,17 @@ def calculate(target: Path, revision: str, files: dict[str, bytes]) -> dict[str,
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
             raise ValueError(f"invalid state: {exc}") from exc
 
+    conflicts = []
     for name in files:
         path = managed_path(target, name)
         if state is None:
             if path.exists():
-                raise ValueError(f"unmanaged destination exists: {name}")
+                conflicts.append(f"unmanaged destination exists: {name}")
         elif not path.is_file() or digest(path.read_bytes()) != state["files"][name]:
-            raise ValueError(f"managed file missing or modified: {name}")
+            conflicts.append(f"managed file missing or modified: {name}")
+
+    if conflicts:
+        raise ValueError("conflicts: " + "; ".join(conflicts))
 
     original = agents_path.read_bytes().decode("utf-8") if agents_path.exists() else ""
     before, section, after = split_section(original)
@@ -127,7 +136,10 @@ def calculate(target: Path, revision: str, files: dict[str, bytes]) -> dict[str,
     else:
         if section is None or digest(section.encode()) != state["section"]:
             raise ValueError("managed AGENTS.md section missing or modified")
-        new_agents = before + SECTION + after
+        current_section = (
+            section if digest(section.encode()) == digest(SECTION.encode()) else SECTION
+        )
+        new_agents = before + current_section + after
 
     new_state = {
         "version": 1,
@@ -147,18 +159,33 @@ def main() -> int:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--target", type=Path, required=True)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--confirm-local-rules",
+        action="store_true",
+        help="confirm existing local instructions were reviewed for mandatory-rule conflicts",
+    )
     args = parser.parse_args()
     try:
         if args.target.is_symlink() or not args.target.is_dir():
             raise ValueError("target must be an existing, non-symlink directory")
         target = args.target.resolve()
         proposed = calculate(target, args.revision, source_files(args.source, args.revision))
+        agents = managed_path(target, "AGENTS.md")
+        state = managed_path(target, STATE)
+        review_local = not state.exists() and agents.is_file() and bool(agents.read_bytes().strip())
+        warnings = (
+            ["Review existing AGENTS.md for conflicting mandatory rules before applying."]
+            if review_local
+            else []
+        )
+        if args.apply and review_local and not args.confirm_local_rules:
+            raise ValueError("review local rules and pass --confirm-local-rules before applying")
         additions, modifications, skips = [], [], []
         for name, value in proposed.items():
             path = managed_path(target, name)
             if not path.exists():
                 additions.append(name)
-            elif not path.is_file() or path.read_bytes() != value:
+            elif not path.is_file() or digest(path.read_bytes()) != digest(value):
                 modifications.append(name)
             else:
                 skips.append(name)
@@ -171,6 +198,7 @@ def main() -> int:
                     "modifications": modifications,
                     "skips": skips,
                     "changes": changes,
+                    "warnings": warnings,
                 }
             )
         )
